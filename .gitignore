@@ -1,0 +1,9 @@
+/dist/
+/visual-qa/
+/TellbookData/
+/Tellbook.exe
+/Tellbook.Studio.exe
+/Tellbook.model.xml
+/*.zip
+/*.pdf
+/model-v1.xml*

@@ -1,0 +1,48 @@
+name: Windows build and verification
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test the model, LAN transport and installer
+        shell: powershell
+        run: .\build.ps1 -Test
+      - name: Verify per-user installation on a clean Windows runner
+        shell: powershell
+        run: |
+          $p = Start-Process .\dist\Tellbook-Setup.exe -ArgumentList '--install' -Wait -PassThru -WindowStyle Hidden
+          if ($p.ExitCode) { throw 'Setup failed' }
+          $bin = Join-Path $env:LOCALAPPDATA 'Programs\Tellbook'
+          if ([Environment]::GetEnvironmentVariable('Path','User').Split(';') -notcontains $bin) { throw 'User PATH registration failed' }
+          if (!(Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TellbookStudio')) { throw 'Uninstall entry missing' }
+          & "$bin\tellbook.exe" status
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tellbook-Windows
+          path: dist/Tellbook-Setup.exe
+  release:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Tellbook-Windows
+      - name: Publish tested installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          if ! gh release view v2.0.0 >/dev/null 2>&1; then
+            gh release create v2.0.0 Tellbook-Setup.exe --target "$COMMIT" --title "Tellbook Studio 2.0" --notes "Windows installer with a trained local model, multiplayer rooms, and background self-play."
+          fi
