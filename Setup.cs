@@ -14,7 +14,7 @@ namespace Tellbook
     {
         static readonly string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Tellbook");
         const string uninstallKey=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TellbookStudio";
-        static readonly string[] payload={"tellbook.exe","Tellbook.Studio.exe","Tellbook.model.xml","quit.cmd"};
+        static readonly string[] payload={"tellbook.exe","Tellbook.Studio.exe","Tellbook.model.xml","quit.cmd","LICENSE"};
         [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr hwnd,uint msg,IntPtr wParam,string lParam,uint flags,uint timeout,out IntPtr result);
         internal static string ChangePath(string original,string directory,bool add)
         {
@@ -57,7 +57,7 @@ namespace Tellbook
             RegisterPath(true);
             using(var key=Registry.CurrentUser.CreateSubKey(uninstallKey))
             {
-                key.SetValue("DisplayName","Tellbook Poker AI Studio"); key.SetValue("DisplayVersion","2.0.0");
+                key.SetValue("DisplayName","Tellbook Poker AI Studio"); key.SetValue("DisplayVersion",typeof(Setup).Assembly.GetName().Version.ToString(3));
                 key.SetValue("DisplayIcon",Path.Combine(root,"Tellbook.Studio.exe"));
                 key.SetValue("UninstallString","\""+dest+"\" --uninstall");
             }

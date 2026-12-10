@@ -1,0 +1,44 @@
+name: Evaluate community model
+on:
+  schedule:
+    - cron: '25 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      promote:
+        description: Publish the candidate only if it passes the gates
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: .\build.ps1
+      - name: Evaluate pooled gameplay
+        run: python ops/model.py
+  promote:
+    needs: evaluate
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.promote
+    runs-on: windows-2022
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          .\build.ps1
+          python ops/model.py --apply
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          git diff --quiet -- community-policy.json
+          if ($LASTEXITCODE -eq 1) {
+            git config user.name "Tellbook release automation"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add -- community-policy.json
+            git commit -m "Publish evaluated community policy"
+            if ($LASTEXITCODE) {exit $LASTEXITCODE}
+            git push origin HEAD:main
+            if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          }

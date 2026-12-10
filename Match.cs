@@ -6,7 +6,8 @@ namespace Tellbook
     public sealed class HandRecord
     {
         public int Number, HumanNet;
-        public string Detail;
+        public string Detail, History;
+        public int Seat, Card;
     }
 
     public sealed class Match
@@ -64,7 +65,7 @@ namespace Tellbook
             if (!show) detail = net > 0 ? "AI folded" : "You folded";
             else if (bluffed) detail = "AI bluff called";
             else detail = Kuhn.Ranks[HumanCard] + " vs " + Kuhn.Ranks[AiCard] + " at showdown";
-            Log.Add(new HandRecord { Number = Log.Count + 1, HumanNet = net, Detail = detail });
+            Log.Add(new HandRecord { Number = Log.Count + 1, HumanNet = net, Detail = detail, History=History, Seat=1-AiSeat, Card=HumanCard });
             double[] likelihood = Learner.Likelihoods(Model.Base, AiCard, AiSeat, History, show ? (int?)HumanCard : null);
             Weights = Learner.UpdateMatch(Weights, Model.Prior(), likelihood);
             Learner.Remember(Model, likelihood, bluffChance, bluffed);

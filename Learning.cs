@@ -12,6 +12,8 @@ namespace Tellbook
         public GroupModel Group = new GroupModel();
         public double[] Rehearsed = new double[12];
         public long PracticeBatches;
+        public int CommunityRevision;
+        public double[] CommunityOpening=new double[0];
         public void Practice()
         {
             Base.Train(48);
@@ -99,6 +101,11 @@ namespace Tellbook
                 double priorShare=.18*Math.Min(1,m.Hands/20.0)*Math.Exp(-completed/6.0);
                 baseP+=(m.Rehearsed[rank*4+Kuhn.Index(h)]-baseP)*priorShare;
             }
+            if(m.CommunityRevision>0 && m.CommunityOpening!=null && m.CommunityOpening.Length==12)
+            {
+                double community=m.CommunityOpening[rank*4+Kuhn.Index(h)];
+                baseP+=(community-baseP)*Math.Exp(-completed/4.0)*Math.Exp(-m.Hands/40.0);
+            }
             double blend = .73 * (1 - Math.Exp(-(completed + Math.Min(m.Hands, 12) * .15) / 6.0));
             return (1-blend)*baseP+blend*Response(m,weights,rank,seat,h);
         }
@@ -137,6 +144,7 @@ namespace Tellbook
     public sealed class Store
     {
         readonly string path;
+        public string DirectoryPath { get { return Path.GetDirectoryName(path); } }
         bool recovered;
         readonly XmlSerializer serializer = new XmlSerializer(typeof(Memory));
         public Store(string directory) { Directory.CreateDirectory(directory); path = Path.Combine(directory, "model-v1.xml"); }

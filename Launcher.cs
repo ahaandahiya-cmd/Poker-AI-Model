@@ -10,10 +10,11 @@ namespace Tellbook
         static int Main(string[] args)
         {
             string command=args.Length==0?"open":args[0].ToLowerInvariant();
-            if(args.Length>1 || (command!="open" && command!="quit" && command!="status"))
-            { Console.WriteLine("Usage: tellbook [open | status | quit]"); return 2; }
+            if(args.Length>1 || (command!="open" && command!="quit" && command!="status" && command!="update"))
+            { Console.WriteLine("Usage: tellbook [open | status | update | quit]"); return 2; }
             try
             {
+                if(command=="update") { Distribution.Updates(); return 0; }
                 if(command=="status") { Console.WriteLine(Runtime.Signal("Ready")?"Tellbook is running.":"Tellbook is stopped."); return 0; }
                 if(command=="quit")
                 {

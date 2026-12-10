@@ -19,7 +19,7 @@ namespace Tellbook
         string saveError="";
         internal TableWindow(Store store, Memory memory, Random random)
         {
-            this.store=store; this.random=random;
+            this.store=store; this.random=random; contributions=new Community(store.DirectoryPath);
             Text="Tellbook | Poker AI Studio"; BackColor=Art.C(Art.Paper);
             AutoScaleMode=AutoScaleMode.None; DoubleBuffered=true; KeyPreview=true;
             StartPosition=FormStartPosition.CenterScreen; MinimumSize=new Size(720,495);
@@ -38,13 +38,13 @@ namespace Tellbook
             Setup(opening,"Opening bet",delegate { afterCheck=false; RefreshUI(); });
             Setup(checkedTo,"After a check",delegate { afterCheck=true; RefreshUI(); });
             clock.Interval=570; clock.Tick+=delegate { clock.Stop(); Game.Computer(); RefreshUI(); };
-            SetupRooms(memory); ready=true; Start(memory);
+            Setup(settingsButton,"Studio settings",OpenSettings); SetupRooms(memory); ready=true; Start(memory);
         }
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr handle);
         void Start(Memory memory)
         {
-            if(Game!=null) Game.Completed-=Save;
-            Game=new Match(memory,random); Game.Completed+=Save; laboratory=false; RefreshUI();
+            if(Game!=null) Game.Completed-=HandCompleted;
+            Game=new Match(memory,random); Game.Completed+=HandCompleted; laboratory=false; RefreshUI();
         }
         internal void Save()
         {
@@ -114,6 +114,7 @@ namespace Tellbook
             Place(table,304,15,97,34,(laboratory || rooms.Visible)?Art.Paper:Art.Green,(laboratory || rooms.Visible)?Art.Sub:Art.Paper,null);
             Place(lab,406,15,99,34,laboratory?Art.Ink:Art.Paper,laboratory?Art.White:Art.Sub,null);
             Place(roomTab,515,15,126,34,rooms.Visible?Art.Green:Art.Paper,rooms.Visible?Art.Paper:Art.Sub,null);
+            Place(settingsButton,656,15,144,34,Art.Paper,Art.Sub,null);
             Place(rules,914,15,98,34,Art.Paper,Art.Sub,null);
             Place(reset,1019,15,108,34,Art.White,Art.Ink,Art.Border);
             opening.Visible=checkedTo.Visible=laboratory;

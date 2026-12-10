@@ -14,6 +14,8 @@ jobs:
       - name: Build and test the model, LAN transport and installer
         shell: powershell
         run: .\build.ps1 -Test
+      - name: Verify model promotion gates
+        run: python ops/model.py --test
       - name: Verify per-user installation on a clean Windows runner
         shell: powershell
         run: |
@@ -27,13 +29,29 @@ jobs:
         with:
           name: Tellbook-Windows
           path: dist/Tellbook-Setup.exe
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check database roles, aggregate receipts and pass redemption
+        env:
+          PGPASSWORD: ci-only
+        run: psql -h localhost -U postgres -f ops/check-db.sql
   release:
-    needs: verify
+    needs: [verify, database]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: Tellbook-Windows
@@ -43,6 +61,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
           COMMIT: ${{ github.sha }}
         run: |
-          if ! gh release view v2.0.0 >/dev/null 2>&1; then
-            gh release create v2.0.0 Tellbook-Setup.exe --target "$COMMIT" --title "Tellbook Studio 2.0" --notes "Windows installer with a trained local model, multiplayer rooms, and background self-play."
+          version=$(tr -d '[:space:]' < VERSION)
+          if ! gh release view "v$version" >/dev/null 2>&1; then
+            sha256sum Tellbook-Setup.exe > SHA256SUMS.txt
+            gh release create "v$version" Tellbook-Setup.exe SHA256SUMS.txt --target "$COMMIT" --title "Tellbook Studio $version" --generate-notes
           fi

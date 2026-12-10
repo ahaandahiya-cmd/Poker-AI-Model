@@ -130,7 +130,7 @@ namespace Tellbook
                 Require(s.Load().Hands==20,"Backup recovery.");
                 s.Save(m);
                 Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
-                Interface(s,m); RoomTests.Run(m);
+                Interface(s,m); RoomTests.Run(m); CommercialTests.Run(m);
                 Console.WriteLine("Passed rules, CFR, adaptation, persistence, backup recovery and 20 hands through desktop controls.");
                 return 0;
             }

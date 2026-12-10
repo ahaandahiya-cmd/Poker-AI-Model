@@ -46,6 +46,7 @@ namespace Tellbook
                         tick.Interval=250; tick.Tick+=delegate {
                             if(stop.WaitOne(0)) {exit(); return;}
                             if(show.WaitOne(0)) app.ResumeTable();
+                            app.SyncContributions();
                             if(app.Visible) { practice=DateTime.UtcNow; return; }
                             DateTime now=DateTime.UtcNow;
                             if((now-practice).TotalSeconds>=3)

@@ -1,8 +1,8 @@
 # Tellbook Poker AI Studio
 
-[Download the Windows installer](https://github.com/ahaandahiya-cmd/Poker-AI-Model/raw/refs/heads/main/downloads/Tellbook-Setup.exe)
+[Download the Windows installer](https://github.com/ahaandahiya-cmd/Poker-AI-Model/releases/latest/download/Tellbook-Setup.exe)
 
-Tellbook is a dark-themed Windows desktop poker game with a trainable local model. Play with practice points against the AI, with another person, or at a three-seat table with both. The installer includes the application and its initial model. Play and training work offline. A LAN game connects directly to the host PC.
+Tellbook is a dark-themed Windows desktop poker game with a trainable local model. Play with practice points against the AI, with another person, or at a three-seat table with both. The installer includes the application and its initial model. Local play and training work offline. A LAN game connects directly to the host PC.
 
 ## Install and launch
 
@@ -44,3 +44,9 @@ From the repository root in Windows PowerShell:
 The build uses the .NET Framework compiler included with Windows, creates the initial model from self-play, and embeds the payload in **dist/Tellbook-Setup.exe**. The verification suite checks the heads-up strategy against every pure best response, plays full matches through the desktop and room engines, tests loopback TCP with private seat views and duplicate moves, and exercises the packaged launcher, hide, background training, reopen and quit lifecycle. Set `TELLBOOK_DATA_DIR` to use a separate writable model directory.
 
 The model design draws on Todd W. Neller and Marc Lanctot's *An Introduction to Counterfactual Regret Minimization*, especially its Kuhn poker example.
+
+## Studio settings and commercial distribution
+
+Open **Studio settings** for app updates, optional community contributions, model updates and Coach Pass activation. The publisher can sell Coach Pass codes for local CSV reviews of the current solo match. Each reviewed decision includes its frequency under the current self-play baseline. A low frequency can represent a deliberate bluff. The publisher sets prices and fulfils purchases through its chosen storefront.
+
+See [publisher operations](ops/README.md) to configure hosting, fulfil orders, release new versions and evaluate model candidates. See [gameplay privacy](PRIVACY.md) for the data sent when sharing is enabled.
