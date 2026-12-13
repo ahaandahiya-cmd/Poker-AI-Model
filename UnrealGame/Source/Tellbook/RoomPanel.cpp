@@ -53,8 +53,8 @@ void URoomPanel::Build(ARoomMode* R){
     Mode=R;auto* Canvas=Cast<UCanvasPanel>(WidgetTree->RootWidget);
     if(!Canvas){Canvas=WidgetTree->ConstructWidget<UCanvasPanel>();WidgetTree->RootWidget=Canvas;}else Canvas->ClearChildren();
     Names.Reset();Amount=nullptr;PriceLabel=nullptr;
-    bool playing=R->Page=="Table" && R->State.IsValid() && R->State->HasField("Actor");
-    bool curtain=playing && R->State->GetBoolField("curtain");
+    bool playing=R->Page=="Table" && R->State.IsValid() && R->State->HasField(TEXT("Actor"));
+    bool curtain=playing && R->State->GetBoolField(TEXT("curtain"));
     auto* bg=WidgetTree->ConstructWidget<UBorder>();bg->SetPadding(FMargin(14,8));
     bg->SetBrushColor(FLinearColor(.021,.032,.044,curtain?1:.96));auto* slot=Canvas->AddChildToCanvas(bg);
     if(curtain){slot->SetAnchors(FAnchors(0,0,1,1));slot->SetOffsets(FMargin(0));}
@@ -63,14 +63,14 @@ void URoomPanel::Build(ARoomMode* R){
     auto* scroll=WidgetTree->ConstructWidget<UScrollBox>();bg->SetContent(scroll);Box=WidgetTree->ConstructWidget<UVerticalBox>();scroll->AddChild(Box);
     if(!R->Message.IsEmpty())Line(R->Message);
     if(playing){
-        auto s=R->State;int actor=s->GetNumberField("Actor");
-        if(curtain){Line(TEXT("Pass to ")+s->GetArrayField("seats")[actor]->AsObject()->GetStringField("Name"),28);Option("Ready — reveal cards","ready");return;}
-        Line(FString::Printf(TEXT("Hand %d   ·   %s   ·   Pot %d pts   ·   Blinds 10 / 20"),(int)s->GetNumberField("Number"),*s->GetStringField("stage"),(int)s->GetNumberField("pot")),19);
-        Line(s->GetStringField("status"));
+        auto s=R->State;int actor=s->GetNumberField(TEXT("Actor"));
+        if(curtain){Line(TEXT("Pass to ")+s->GetArrayField(TEXT("seats"))[actor]->AsObject()->GetStringField(TEXT("Name")),28);Option("Ready — reveal cards","ready");return;}
+        Line(FString::Printf(TEXT("Hand %d   ·   %s   ·   Pot %d pts   ·   Blinds 10 / 20"),(int)s->GetNumberField(TEXT("Number")),*s->GetStringField(TEXT("stage")),(int)s->GetNumberField(TEXT("pot"))),19);
+        Line(s->GetStringField(TEXT("status")));
         auto* actions=WidgetTree->ConstructWidget<UHorizontalBox>();Box->AddChild(actions);
-        for(auto& v:s->GetArrayField("moves")){auto m=v->AsString();Option(m=="Call"?FString::Printf(TEXT("Call %d"),(int)s->GetNumberField("ToCall")):m,"pick:"+m,actions);}
+        for(auto& v:s->GetArrayField(TEXT("moves"))){auto m=v->AsString();Option(m=="Call"?FString::Printf(TEXT("Call %d"),(int)s->GetNumberField(TEXT("ToCall"))):m,"pick:"+m,actions);}
         if(Selected=="Bet" || Selected=="Raise"){
-            Min=s->GetNumberField("MinTo");Max=s->GetNumberField("MaxTo");Target=FMath::Clamp(Target,Min,Max);
+            Min=s->GetNumberField(TEXT("MinTo"));Max=s->GetNumberField(TEXT("MaxTo"));Target=FMath::Clamp(Target,Min,Max);
             auto* row=WidgetTree->ConstructWidget<UHorizontalBox>();Box->AddChild(row);Option("−","less",row);
             Amount=WidgetTree->ConstructWidget<USlider>();row->AddChildToHorizontalBox(Amount)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
             Amount->SetValue(Max==Min?0:float(Target-Min)/(Max-Min));Amount->OnValueChanged.AddDynamic(this,&URoomPanel::Slide);
@@ -78,15 +78,15 @@ void URoomPanel::Build(ARoomMode* R){
         }
         auto* nav=WidgetTree->ConstructWidget<UHorizontalBox>();Box->AddChild(nav);
         if(!Selected.IsEmpty())Option("Confirm action","act",nav);
-        if(s->GetBoolField("canDeal"))Option("Next hand","next",nav);
-        if(actor>0 && s->GetBoolField("human"))Option("Hand seat to AI","leave",nav);
+        if(s->GetBoolField(TEXT("canDeal")))Option("Next hand","next",nav);
+        if(actor>0 && s->GetBoolField(TEXT("human")))Option("Hand seat to AI","leave",nav);
         Option(R->CloseView?"Standard camera":"Close-up","camera",nav);Option("Menu","home",nav);return;
     }
     Line(R->Page=="Home"?TEXT("Tellbook AI"):R->Page,30);
     if(R->Page=="Home"){
         if(!R->Message.IsEmpty())Option("Reload saved table","reload");
         Line("Texas Hold’em   ·   Virtual points only");
-        if(R->State.IsValid() && R->State->HasField("Id"))Option("Resume saved table","resume");
+        if(R->State.IsValid() && R->State->HasField(TEXT("Id")))Option("Resume saved table","resume");
         Option("Play · Four seats","four");Option("Play vs AI","solo");Option("Local multiplayer","local");
         Option("Statistics","stats");Option("AI lab","lab");Option("Settings","settings");Option("Exit","exit");return;
     }
@@ -116,7 +116,7 @@ void ARoomMode::Input(const FString& K){
     else if(K=="solo" || K=="four" || K=="local"){Page="Lobby";Players=K=="solo"?2:4;Humans=K=="local"?2:1;PlayerNames.Empty();}
     else if(K=="people")Humans=Humans%4+1;
     else if(K=="difficulty")Difficulty=(Difficulty+1)%3;
-    else if(K=="new" && State.IsValid() && State->HasField("Id"))Page="Replace table";
+    else if(K=="new" && State.IsValid() && State->HasField(TEXT("Id")))Page="Replace table";
     else if(K=="new" || K=="start"){Send("start");return;}
     else if(K=="lab")Page="AI lab";
     else if(K=="settings"){Page="Settings";Send("memory");return;}
@@ -126,7 +126,7 @@ void ARoomMode::Input(const FString& K){
     else if(K=="resume"){Page="Table";Send("view");return;}
     else if(K=="ready" || K=="act" || K=="leave" || K=="next"){Cover();Send(K);return;}
     else if(K=="camera")CloseView=!CloseView;
-    else if(K.StartsWith("pick:")){Panel->Selected=K.Mid(5);Panel->Target=State->GetNumberField("MinTo");}
+    else if(K.StartsWith("pick:")){Panel->Selected=K.Mid(5);Panel->Target=State->GetNumberField(TEXT("MinTo"));}
     else if(K=="more" || K=="less")Panel->Target=FMath::Clamp(Panel->Target+(K=="more"?1:-1),Panel->Min,Panel->Max);
     else if(Page=="Settings"){
         auto* U=GEngine->GetGameUserSettings();

@@ -101,8 +101,8 @@ void ARoomMode::LockFocus(){
     ++Epoch;Busy=false;GetWorldTimerManager().ClearTimer(BotTimer);Page="Home";State.Reset();Cover();Panel->Build(this);Send("view");
 }
 void ARoomMode::PaintTable(){
-    ClearPieces();if(Page!="Table" || !State.IsValid() || State->GetBoolField("curtain"))return;
-    int hand=State->GetNumberField("Number");bool deal=hand!=LastHand || LastSession!=State->GetStringField("Id");
+    ClearPieces();if(Page!="Table" || !State.IsValid() || State->GetBoolField(TEXT("curtain")))return;
+    int hand=State->GetNumberField(TEXT("Number"));bool deal=hand!=LastHand || LastSession!=State->GetStringField(TEXT("Id"));
     auto Card=[&](FVector pos,int id,bool animate){
         auto* card=Mesh("Cube",pos,{.38,.255,.007},id<0?Leather:FLinearColor(.96,.93,.83),true);
         if(id>=0){
@@ -112,16 +112,16 @@ void ARoomMode::PaintTable(){
         }
         if(animate){card->SetRelativeLocation(FVector(70,95,96));Destinations.Add(card,pos);}
     };
-    auto& board=State->GetArrayField("board");
+    auto& board=State->GetArrayField(TEXT("board"));
     for(int i=0;i<board.Num();i++)Card({0,(i-2)*30.,88},board[i]->AsNumber(),deal || i>=LastBoard);
-    auto& seats=State->GetArrayField("seats");int actor=State->GetNumberField("Actor");
+    auto& seats=State->GetArrayField(TEXT("seats"));int actor=State->GetNumberField(TEXT("Actor"));
     if(deal || PreviousWagers.Num()!=seats.Num())PreviousWagers.Init(0,seats.Num());
-    const int revision=State->GetNumberField("Revision");
+    const int revision=State->GetNumberField(TEXT("Revision"));
     for(int i=0;i<seats.Num();i++){
-        auto s=seats[i]->AsObject();auto P=SeatPositions[i];auto Pockets=s->GetArrayField("pocket");
-        bool in=s->GetBoolField("InHand") && !s->GetBoolField("Folded");
+        auto s=seats[i]->AsObject();auto P=SeatPositions[i];auto Pockets=s->GetArrayField(TEXT("pocket"));
+        bool in=s->GetBoolField(TEXT("InHand")) && !s->GetBoolField(TEXT("Folded"));
         if(in)for(int c=0;c<2;c++){auto loc=P*.69+FVector(0,(c-.5)*27,0);loc.Z=88;Card(loc,Pockets.Num()==2?Pockets[c]->AsNumber():-1,deal);}
-        const bool isHuman=s->GetBoolField("human");
+        const bool isHuman=s->GetBoolField(TEXT("human"));
         const FLinearColor accent=isHuman?FLinearColor(.18,.5,.48):FLinearColor(.52,.24,.15);
         FVector emblem(P.X*.94,P.Y*.94,88);
         if(i==actor)TurnHalo=Mesh("Cylinder",emblem,{.46,.46,.014},FLinearColor(.96,.46,.30),true);
@@ -129,16 +129,16 @@ void ARoomMode::PaintTable(){
         // A broad shoulder and head share a plinth, so the silhouette reads from both cameras.
         Mesh("Sphere",emblem+FVector(0,0,6),{.13,.22,.10},accent,true);
         Mesh("Sphere",emblem+FVector(0,0,15),{.13,.13,.14},accent,true);
-        if(i==(int)State->GetNumberField("Dealer")){
+        if(i==(int)State->GetNumberField(TEXT("Dealer"))){
             const FVector button(P.X*.54,P.Y*.54-32,89);
             Mesh("Cylinder",button,{.17,.17,.024},FLinearColor(.94,.90,.77),true);
             Caption("D",button+FVector(0,0,1.4),10,FColor(32,28,27),true);
         }
-        FString role=s->GetBoolField("human")?TEXT(""):TEXT("  [AI]");
-        Caption(s->GetStringField("Name")+role,P+FVector(0,0,26),13,i==actor?FColor(255,188,109):FColor::White);
-        Caption(FString::Printf(TEXT("%d pts  |  %d in"),(int)s->GetNumberField("Stack"),(int)s->GetNumberField("Round")),P+FVector(0,0,10),9,FColor(221,221,210));
-        int bet=s->GetNumberField("Round");int previous=PreviousWagers[i];PreviousWagers[i]=bet;
-        if(!deal && revision!=LastRevision && s->GetNumberField("Award")>0){
+        FString role=s->GetBoolField(TEXT("human"))?TEXT(""):TEXT("  [AI]");
+        Caption(s->GetStringField(TEXT("Name"))+role,P+FVector(0,0,26),13,i==actor?FColor(255,188,109):FColor::White);
+        Caption(FString::Printf(TEXT("%d pts  |  %d in"),(int)s->GetNumberField(TEXT("Stack")),(int)s->GetNumberField(TEXT("Round"))),P+FVector(0,0,10),9,FColor(221,221,210));
+        int bet=s->GetNumberField(TEXT("Round"));int previous=PreviousWagers[i];PreviousWagers[i]=bet;
+        if(!deal && revision!=LastRevision && s->GetNumberField(TEXT("Award"))>0){
             auto* payout=Mesh("Cylinder",{0,0,91},{.18,.18,.035},Brass,true);
             Destinations.Add(payout,FVector(P.X*.82,P.Y*.82,92));
         }
@@ -152,17 +152,17 @@ void ARoomMode::PaintTable(){
             }
         }
     }
-    LastRevision=revision;LastHand=hand;LastBoard=board.Num();LastSession=State->GetStringField("Id");
+    LastRevision=revision;LastHand=hand;LastBoard=board.Num();LastSession=State->GetStringField(TEXT("Id"));
     LookAt=FVector(0,0,85)+(actor>=0?FVector(SeatPositions[actor].X,SeatPositions[actor].Y,0)*.06:FVector::ZeroVector);Camera();
 }
 void ARoomMode::Send(const FString& cmd){
-    if(Busy)return;Busy=true;auto Q=MakeShared<FJsonObject>();Q->SetNumberField("protocol",1);Q->SetStringField("command",cmd);
-    if(State.IsValid() && State->HasField("Id")){Q->SetStringField("id",State->GetStringField("Id"));Q->SetNumberField("revision",State->GetNumberField("Revision"));Q->SetNumberField("actor",State->GetNumberField("Actor"));}
+    if(Busy)return;Busy=true;auto Q=MakeShared<FJsonObject>();Q->SetNumberField(TEXT("protocol"),1);Q->SetStringField(TEXT("command"),cmd);
+    if(State.IsValid() && State->HasField(TEXT("Id"))){Q->SetStringField(TEXT("id"),State->GetStringField(TEXT("Id")));Q->SetNumberField(TEXT("revision"),State->GetNumberField(TEXT("Revision")));Q->SetNumberField(TEXT("actor"),State->GetNumberField(TEXT("Actor")));}
     FString readyToken;
     if((cmd=="act" || cmd=="leave") && State.IsValid() && State->TryGetStringField(TEXT("readyToken"),readyToken))Q->SetStringField(TEXT("readyToken"),readyToken);
-    Q->SetNumberField("count",Players);Q->SetNumberField("humans",Humans);Q->SetStringField("difficulty",Difficulty==0?"Quick":Difficulty==2?"Deep":"Standard");
-    TArray<TSharedPtr<FJsonValue>> Names;for(const auto& N:PlayerNames)Names.Add(MakeShared<FJsonValueString>(N));Q->SetArrayField("names",Names);
-    Q->SetStringField("move",Panel->Selected);Q->SetNumberField("target",Panel->Target);
+    Q->SetNumberField(TEXT("count"),Players);Q->SetNumberField(TEXT("humans"),Humans);Q->SetStringField(TEXT("difficulty"),Difficulty==0?"Quick":Difficulty==2?"Deep":"Standard");
+    TArray<TSharedPtr<FJsonValue>> Names;for(const auto& N:PlayerNames)Names.Add(MakeShared<FJsonValueString>(N));Q->SetArrayField(TEXT("names"),Names);
+    Q->SetStringField(TEXT("move"),Panel->Selected);Q->SetNumberField(TEXT("target"),Panel->Target);
     FString json;auto W=TJsonWriterFactory<>::Create(&json);FJsonSerializer::Serialize(Q,W);
     FTCHARToUTF8 utf(*json);FString args=FBase64::Encode(reinterpret_cast<const uint8*>(utf.Get()),utf.Length());
     FString exe=FPaths::Combine(FPlatformProcess::BaseDir(),TEXT("Tellbook.Intelligence.exe"));
@@ -173,18 +173,18 @@ void ARoomMode::Send(const FString& cmd){
         AsyncTask(ENamedThreads::GameThread,[weak,result,token,cmd](){
             auto* R=weak.Get();if(!R || R->Epoch!=token)return;R->Busy=false;
             TSharedPtr<FJsonObject> response;auto reader=TJsonReaderFactory<>::Create(result);
-            if(!FJsonSerializer::Deserialize(reader,response) || !response.IsValid() || !response->GetBoolField("ok")){
+            if(!FJsonSerializer::Deserialize(reader,response) || !response.IsValid() || !response->GetBoolField(TEXT("ok"))){
                 R->Cover();R->State.Reset();R->Page="Home";R->Panel->Selected.Empty();
-                R->Message=response.IsValid()?response->GetStringField("error"):TEXT("Local intelligence could not start.");
+                R->Message=response.IsValid()?response->GetStringField(TEXT("error")):TEXT("Local intelligence could not start.");
                 R->Panel->Build(R);return;
             }
-            R->Message.Empty();auto view=response->GetObjectField("view");
-            if(cmd=="memory" || cmd=="remember" || cmd=="forget"){R->RememberOpponents=view->GetBoolField("remember");}
+            R->Message.Empty();auto view=response->GetObjectField(TEXT("view"));
+            if(cmd=="memory" || cmd=="remember" || cmd=="forget"){R->RememberOpponents=view->GetBoolField(TEXT("remember"));}
             else if(cmd=="stats" || cmd=="history"){
-                R->Lines.Empty();for(auto& row:view->GetArrayField("rows")){TArray<FString> parts;for(auto& col:row->AsArray())parts.Add(col->AsString());R->Lines.Add(FString::Join(parts,TEXT("   |   ")));}
+                R->Lines.Empty();for(auto& row:view->GetArrayField(TEXT("rows"))){TArray<FString> parts;for(auto& col:row->AsArray())parts.Add(col->AsString());R->Lines.Add(FString::Join(parts,TEXT("   |   ")));}
             }else{R->State=view;R->Panel->Selected.Empty();if(cmd=="start")R->Page="Table";}
             R->PaintTable();R->Panel->Build(R);
-            if(R->Page=="Table" && R->State->GetNumberField("Actor")>=0 && !R->State->GetBoolField("human"))
+            if(R->Page=="Table" && R->State->GetNumberField(TEXT("Actor"))>=0 && !R->State->GetBoolField(TEXT("human")))
                 R->GetWorldTimerManager().SetTimer(R->BotTimer,[weak](){if(auto* mode=weak.Get())mode->Send("ai");},.65f,false);
         });
     });

@@ -1,6 +1,6 @@
 # Tellbook for Unreal Engine 5.9
 
-This development project adds a 3D Windows client to the existing offline Texas Hold'em game. The existing desktop app is the playable reference build. The Unreal client awaits its first compile, visual review and packaged run.
+This development project adds a 3D Windows client to the existing offline Texas Hold'em game. The existing desktop app is the playable reference build. The Unreal editor and shipping targets compile with UE 5.9.0. Windows asset cooking has been verified.
 
 ## Run the independent game engine
 
@@ -23,6 +23,14 @@ Solo uses two seats. Four-player and local tables use four. A guest may hand the
 
 ## Package
 
+For a standalone game build, open PowerShell in the repository root and run the following. The build prints the path to the packaged Windows executable upon success.
+
+```powershell
+.\UnrealGame\Package-Windows.ps1 -GameOnly
+```
+
+UE 5.9.0 excludes MSVC 14.51. With Visual Studio 2026 Build Tools, install the latest serviced **MSVC Build Tools v14.50 for x64/x86** under **Individual components**. The engine also needs a supported Windows SDK.
+
 Install Inno Setup 6 for the installer step. From the repository root:
 
 ```powershell
@@ -41,5 +49,5 @@ Build-Bridge.ps1 also compiles Tellbook.Train.exe. With TELLBOOK_DATA_DIR set to
 
 * The local v3.2 desktop engine already had blinds, side pots, split pots, revision checks, SQLite persistence, a tested equity policy and headless training. The migration reuses these components. The existing desktop lifecycle and Hold'em tests passed, including the 1,200-hand deterministic suite.
 * Windows protocol integration ran in fresh processes against temporary SQLite databases. Solo, default four-player, mixed, all-human and guest-to-AI cases passed. Tests checked point conservation, restore, privacy, stale actions, readiness revocation, reset and opt-in opponent memory deletion.
-* The Unreal source defines a lit oval table, four chairs, avatar markers, card and chip movement, two camera distances, Google Sans support and a responsive UMG control panel. The editor and AutomationTool are absent from the build machine. Compilation, font rendering, camera framing, spacing, animation timing, packaged FPS and clean Windows installation remain unverified.
+* The Unreal source defines a lit oval table, four chairs, avatar markers, card and chip movement, two camera distances, Google Sans support and a responsive UMG control panel. Both Win64 targets compiled using MSVC 14.50.35741 and Windows SDK 10.0.26100.0. AutomationTool cooked 546 packages. Final staging in the restricted work session requires write access to the engine installation. Font rendering, camera framing, animation timing, packaged FPS and clean installation await visual and runtime verification.
 * The room uses procedural shapes. Production artwork, audio, final visual polish, opt-in cloud experience upload, a deployed training service and automatic signed update delivery remain outstanding. The offline client makes no network requests. The signed model tool requires publisher validation before distribution.

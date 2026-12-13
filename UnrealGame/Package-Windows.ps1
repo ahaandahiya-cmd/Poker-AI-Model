@@ -3,19 +3,20 @@ param(
     [string]$OutputDirectory=(Join-Path $PSScriptRoot '../dist/Unreal'),
     [string]$InnoCompiler,
     [string]$CertificateThumbprint,
-    [string]$TimestampServer
+    [string]$TimestampServer,
+    [switch]$GameOnly
 )
 $ErrorActionPreference='Stop'
 $uat=Join-Path $EngineRoot 'Engine/Build/BatchFiles/RunUAT.bat'
 if(!(Test-Path -LiteralPath $uat)){throw "Install UE 5.9 or supply -EngineRoot. Missing $uat"}
 $info=Get-Content -LiteralPath (Join-Path $EngineRoot 'Engine/Build/Build.version') -Raw | ConvertFrom-Json
 if($info.MajorVersion -ne 5 -or $info.MinorVersion -ne 9){throw 'This project targets Unreal Engine 5.9.'}
-if(!$InnoCompiler){
+if(!$GameOnly -and !$InnoCompiler){
     $iscc=Get-Command ISCC.exe -ErrorAction SilentlyContinue
     if($iscc){$InnoCompiler=$iscc.Source}
     else{$InnoCompiler=Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'}
 }
-if(!(Test-Path -LiteralPath $InnoCompiler)){throw 'Install Inno Setup or supply -InnoCompiler.'}
+if(!$GameOnly -and !(Test-Path -LiteralPath $InnoCompiler)){throw 'Install Inno Setup, supply -InnoCompiler, or use -GameOnly for the standalone game.'}
 if($CertificateThumbprint){
     if(!$TimestampServer){throw 'Provide -TimestampServer for timestamped Authenticode signing.'}
     $cert=Get-Item -LiteralPath ("Cert:\CurrentUser\My\"+$CertificateThumbprint)
@@ -38,6 +39,10 @@ function Sign-Checked([string]$Path){
 }
 if($CertificateThumbprint){
     foreach($app in (Get-ChildItem -LiteralPath $payload -Recurse -Filter 'Tellbook*.exe')){Sign-Checked $app.FullName}
+}
+if($GameOnly){
+    Write-Output (Join-Path $payload 'Tellbook.exe')
+    return
 }
 & $InnoCompiler "/DGameDir=$payload" "/DOutDir=$destination" (Join-Path $PSScriptRoot 'Installer/Tellbook.iss')
 if($LASTEXITCODE){throw 'Installer creation failed.'}
